@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Game Recommendations</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Amazon Ember', 'Helvetica Neue', Roboto, Arial, sans-serif; background: #232f3e; min-height: 100vh; color: #232f3e; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { background: #232f3e; text-align: center; color: white; margin-bottom: 30px; padding: 40px 20px; border-radius: 8px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; font-weight: 300; }
+        .header p { font-size: 1.2em; opacity: 0.9; font-weight: 300; }
+        .aws-nav { background: #232f3e; padding: 15px 0; margin-bottom: 30px; border-radius: 8px; }
+        .nav { text-align: center; }
+        .nav a { color: white; text-decoration: none; margin: 0 15px; padding: 12px 24px; border: 1px solid #ff9900; border-radius: 4px; transition: all 0.3s; font-weight: 500; }
+        .nav a:hover, .nav a.active { background: #ff9900; color: #232f3e; }
+        .user-selection { background: white; border-radius: 8px; padding: 30px; margin-bottom: 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border: 1px solid #d5dbdb; }
+        .user-selection h2 { color: #232f3e; margin-bottom: 20px; font-weight: 400; }
+        select { width: 100%; padding: 12px 16px; border: 1px solid #d5dbdb; border-radius: 4px; font-size: 16px; margin-bottom: 20px; background: white; }
+        select:focus { border-color: #ff9900; outline: none; box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.2); }
+        button { background: #ff9900; color: #232f3e; border: none; padding: 12px 24px; border-radius: 4px; font-size: 16px; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+        button:hover { background: #e88b00; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; background: #d5dbdb; }
+        .loading { text-align: center; color: #5a6c7d; margin: 20px 0; font-size: 16px; }
+        .results { background: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border: 1px solid #d5dbdb; }
+        .player-profile { background: #f2f3f3; border-radius: 8px; padding: 24px; margin-bottom: 30px; border: 1px solid #d5dbdb; }
+        .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .profile-item { text-align: center; }
+        .profile-label { font-weight: 500; color: #5a6c7d; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.5px; }
+        .profile-value { font-size: 1.3em; color: #232f3e; margin-top: 8px; font-weight: 400; }
+        .recommendations { margin-top: 30px; }
+        .rec-category { margin-bottom: 40px; }
+        .rec-header { background: #232f3e; color: white; padding: 20px; border-radius: 8px 8px 0 0; border-bottom: 3px solid #ff9900; }
+        .rec-header h3 { font-weight: 400; font-size: 1.3em; }
+        .rec-table { width: 100%; border-collapse: collapse; background: white; border-radius: 0 0 8px 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border: 1px solid #d5dbdb; border-top: none; }
+        .rec-table th, .rec-table td { padding: 16px; text-align: left; border-bottom: 1px solid #eaeded; vertical-align: middle; }
+        .rec-table th { background: #f2f3f3; font-weight: 500; color: #232f3e; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.5px; }
+        .rec-table tr:hover { background: #f9f9f9; }
+        .game-cell { display: flex; align-items: center; gap: 20px; }
+        .game-image { width: 120px; height: 80px; border-radius: 6px; object-fit: cover; border: 1px solid #d5dbdb; }
+        .game-info { flex: 1; }
+        .game-name { font-weight: 500; color: #232f3e; font-size: 1.1em; margin-bottom: 4px; }
+        .sport-badge { display: inline-block; padding: 6px 12px; border-radius: 16px; font-size: 0.8em; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sport-football { background: #e1f5fe; color: #0277bd; }
+        .sport-cricket { background: #f3e5f5; color: #7b1fa2; }
+        .sport-basketball { background: #fff8e1; color: #f57c00; }
+        .sport-hockey { background: #e8f5e8; color: #388e3c; }
+        .sport-tennis { background: #e8f5e8; color: #228B22; }
+        .sport-baseball { background: #f4e4bc; color: #8B4513; }
+        .sport-golf { background: #f0fff0; color: #32CD32; }
+        .sport-swimming { background: #e3f2fd; color: #4169E1; }
+        .sport-boxing { background: #ffebee; color: #DC143C; }
+        .sport-racing { background: #fff3e0; color: #FF4500; }
+        .sport-volleyball { background: #fffde7; color: #FFD700; }
+        .sport-rugby { background: #f3e5f5; color: #800080; }
+        .sport-cycling { background: #fff3e0; color: #FF6347; }
+        .sport-wrestling { background: #ffebee; color: #B22222; }
+        .sport-skiing { background: #e1f5fe; color: #87CEEB; }
+        .score { font-weight: 500; font-family: 'Courier New', monospace; }
+        .distance { color: #5a6c7d; }
+        .similarity { color: #146eb4; }
+        .error { background: #fdf2f2; color: #d13212; padding: 16px; border-radius: 8px; margin: 20px 0; border: 1px solid #f5c6cb; }
+        .summary { background: #e8f4fd; border-radius: 8px; padding: 24px; margin-bottom: 30px; border: 1px solid #bee5eb; }
+        .summary h3 { color: #232f3e; margin-bottom: 16px; font-weight: 400; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+        .summary-item { background: white; padding: 20px; border-radius: 6px; text-align: center; border: 1px solid #d5dbdb; }
+        .summary-count { font-size: 1.8em; font-weight: 300; color: #232f3e; margin-bottom: 4px; }
+        .summary-label { color: #5a6c7d; font-size: 0.9em; font-weight: 500; }
+        .rank-badge { background: #ff9900; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8em; font-weight: 500; }
+        .vector-viz { background: #f8f9fa; border-radius: 8px; padding: 20px; margin-top: 20px; border: 1px solid #dee2e6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Sports Game Recommendations</h1>
+            <p>Discover personalized game recommendations based on your playing history</p>
+        </div>
+
+        <div class="aws-nav">
+            <div class="nav">
+                <a href="/" class="active">🎮 Recommendations</a>
+                <a href="/pipeline">⚙️ Pipeline</a>
+            </div>
+        </div>
+
+        <div class="user-selection">
+            <h2>Select a Player</h2>
+            <div id="configInfo" style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9em; color: #5a6c7d; display: none;">
+                <strong>Current Configuration:</strong><br>
+                <span id="configDetails">Loading configuration...</span>
+            </div>
+            <select id="userSelect">
+                <option value="">Loading users...</option>
+            </select>
+            <button id="getRecommendations" onclick="getRecommendations()" disabled>
+                Get Recommendations
+            </button>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <p>🔍 Analyzing gaming preferences and generating recommendations...</p>
+        </div>
+
+        <div id="error" class="error" style="display: none;"></div>
+
+
+
+        <div id="results" class="results" style="display: none;">
+            <div id="playerProfile"></div>
+            <div id="recommendationSummary"></div>
+            <div id="recommendations"></div>
+        </div>
+    </div>
+
+    <script>
+        // Load users on page load
+        window.onload = function() {
+            loadUsers();
+            loadConfig();
+        };
+        
+        function loadConfig() {
+            fetch('/api/config')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.config) {
+                        const config = data.config;
+                        document.getElementById('configDetails').innerHTML = `
+                            Region: <strong>${config.region}</strong> | 
+                            DynamoDB: <strong>${config.resources.dynamodb_table}</strong> | 
+                            S3 Table Bucket: <strong>${config.resources.s3_tables_bucket}</strong> | 
+                            S3 Vector: <strong>${config.resources.s3_vector_bucket}</strong> | 
+                            Vector Index: <strong>${config.resources.s3_vector_index}</strong>
+                        `;
+                        document.getElementById('configInfo').style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading config:', error);
+                });
+        }
+
+        function loadUsers() {
+            fetch('/api/users')
+                .then(response => response.json())
+                .then(data => {
+                    const select = document.getElementById('userSelect');
+                    select.innerHTML = '<option value="">Select a player...</option>';
+                    
+                    if (data.users) {
+                        data.users.forEach(user => {
+                            const option = document.createElement('option');
+                            option.value = user;
+                            option.textContent = user;
+                            select.appendChild(option);
+                        });
+                        document.getElementById('getRecommendations').disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading users:', error);
+                    document.getElementById('userSelect').innerHTML = '<option value="">Error loading users</option>';
+                });
+        }
+
+        function getRecommendations() {
+            const userId = document.getElementById('userSelect').value;
+            if (!userId) return;
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+
+            fetch(`/api/recommendations/${encodeURIComponent(userId)}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('loading').style.display = 'none';
+                    
+                    if (data.error) {
+                        showError(data.error);
+                    } else {
+                        showResults(data);
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('loading').style.display = 'none';
+                    showError('Failed to get recommendations: ' + error.message);
+                });
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        let currentUserId = '';
+        
+        function showResults(data) {
+            const player = data.player_summary;
+            const recs = data.recommendations;
+            currentUserId = player.player_name;
+
+            // Player Profile
+            document.getElementById('playerProfile').innerHTML = `
+                <div class="player-profile">
+                    <h2>👤 Player Profile</h2>
+                    <div class="profile-grid">
+                        <div class="profile-item">
+                            <div class="profile-label">Name</div>
+                            <div class="profile-value">${player.player_name}</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="profile-label">Location</div>
+                            <div class="profile-value">${player.player_location}</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="profile-label">Most Played Sport</div>
+                            <div class="profile-value">${player.most_played_sport}</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="profile-label">Favorite Sport</div>
+                            <div class="profile-value">${player.favorite_sport}</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="profile-label">Total Games</div>
+                            <div class="profile-value">${player.total_games_played}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Remove recommendation summary
+            document.getElementById('recommendationSummary').innerHTML = '';
+
+            // Recommendations
+            let recsHtml = '<div class="recommendations">';
+            
+            if (recs.most_played && recs.most_played.length > 0) {
+                recsHtml += createRecommendationTable(`${player.most_played_sport.toUpperCase()} - Suggested because you've played most games in this category`, recs.most_played);
+            }
+            
+            if (recs.favorite && recs.favorite.length > 0) {
+                recsHtml += createRecommendationTable(`${player.favorite_sport.toUpperCase()} - Recommended because you chose this as your favorite category`, recs.favorite);
+            }
+            
+            if (recs.location && recs.location.length > 0) {
+                recsHtml += createRecommendationTable(`🌍 TOP GAMES IN ${player.player_location.toUpperCase()} - Popular games played in your location`, recs.location);
+            }
+            
+            // Show available other sports as buttons
+            if (data.recommendations.available_other_sports && data.recommendations.available_other_sports.length > 0) {
+                recsHtml += `
+                    <div class="rec-category">
+                        <div class="rec-header">
+                            <h3>🎯 Want More Recommendations?</h3>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 0 0 8px 8px; border: 1px solid #d5dbdb; border-top: none;">
+                            <p style="margin-bottom: 15px; color: #5a6c7d;">Based on your gaming history, you can also get recommendations for:</p>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                `;
+                
+                data.recommendations.available_other_sports.forEach(sportInfo => {
+                    recsHtml += `
+                        <button onclick="loadSportRecommendations('${sportInfo.sport}', '${player.player_name}')" 
+                                style="background: #146eb4; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px;">
+                            ${sportInfo.sport} (${sportInfo.percentage.toFixed(1)}% of your games)
+                        </button>
+                    `;
+                });
+                
+                recsHtml += `
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Add gaming history section
+            recsHtml += createGamingHistoryTable('GAMING HISTORY', player);
+            
+            recsHtml += '</div>';
+            document.getElementById('recommendations').innerHTML = recsHtml;
+            
+            // Add vector search visualization
+            const visualHtml = createVectorSearchVisualization(player, recs);
+            document.getElementById('recommendations').innerHTML += visualHtml;
+            
+            // Fetch all vectors and draw 3D vector space
+            fetch('/api/all-vectors')
+                .then(response => response.json())
+                .then(vectorData => {
+                    setTimeout(() => draw3DVectorSpace(player, recs, vectorData.vectors || []), 100);
+                })
+                .catch(error => {
+                    console.error('Error fetching vectors:', error);
+                    setTimeout(() => draw3DVectorSpace(player, recs, []), 100);
+                });
+            
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function createVectorSearchVisualization(player, recs) {
+            return `
+                <div class="rec-category" style="margin-top: 40px;">
+                    <div class="rec-header">
+                        <h3>🔍 How Vector Search Worked</h3>
+                    </div>
+                    <div style="background: white; padding: 30px; border-radius: 0 0 8px 8px; border: 1px solid #d5dbdb; border-top: none;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+                            <div style="text-align: center; padding: 20px; background: #f8f9fa; border-radius: 8px; border: 2px solid #e9ecef;">
+                                <div style="font-size: 2em; margin-bottom: 10px;">👤</div>
+                                <h4 style="color: #232f3e; margin-bottom: 10px;">Your Profile</h4>
+                                <div style="font-size: 0.9em; color: #5a6c7d;">
+                                    Most played: <strong>${player.most_played_sport}</strong><br>
+                                    Total games: <strong>${player.total_games_played}</strong>
+                                </div>
+                            </div>
+                            <div style="text-align: center; padding: 20px; background: #fff3cd; border-radius: 8px; border: 2px solid #ffeaa7;">
+                                <div style="font-size: 2em; margin-bottom: 10px;">🧠</div>
+                                <h4 style="color: #232f3e; margin-bottom: 10px;">Vector Embedding</h4>
+                                <div style="font-size: 0.9em; color: #5a6c7d;">
+                                    Generated 128-dimensional<br>
+                                    semantic vectors for games
+                                </div>
+                            </div>
+                            <div style="text-align: center; padding: 20px; background: #d1ecf1; border-radius: 8px; border: 2px solid #bee5eb;">
+                                <div style="font-size: 2em; margin-bottom: 10px;">🎯</div>
+                                <h4 style="color: #232f3e; margin-bottom: 10px;">Similarity Match</h4>
+                                <div style="font-size: 0.9em; color: #5a6c7d;">
+                                    Cosine similarity matching<br>
+                                    (closer = more similar)
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                            <h4 style="color: #232f3e; margin-bottom: 15px;">🔄 Search Process</h4>
+                            <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                                <div style="background: #232f3e; color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.9em;">1. Query: "${player.most_played_sport} games"</div>
+                                <div style="font-size: 1.5em; color: #5a6c7d;">→</div>
+                                <div style="background: #ff9900; color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.9em;">2. Generate Embedding</div>
+                                <div style="font-size: 1.5em; color: #5a6c7d;">→</div>
+                                <div style="background: #28a745; color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.9em;">3. Vector Search (topK=10)</div>
+                                <div style="font-size: 1.5em; color: #5a6c7d;">→</div>
+                                <div style="background: #17a2b8; color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.9em;">4. Filter & Rank</div>
+                            </div>
+                        </div>
+                        
+
+                        
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="color: #232f3e; margin-bottom: 15px;">Vector Space Visualization</h4>
+                            <div style="background: white; border: 1px solid #dee2e6; border-radius: 6px; padding: 20px; text-align: center;">
+                                <div id="vectorSpace3D" style="width: 600px; height: 400px; border: 1px solid #dee2e6; border-radius: 4px; margin: 0 auto;"></div>
+                                <div style="margin-top: 15px; font-size: 0.9em; color: #5a6c7d;">
+                                    <span style="display: inline-block; margin: 0 15px;"><span style="color: #ff9900; font-size: 1.2em;">●</span> Query Vector</span>
+                                    <span style="display: inline-block; margin: 0 15px;"><span style="color: #ffffff; font-size: 1.2em; text-shadow: 0 0 2px #000;">●</span> Recommended Games</span>
+                                    <span style="display: inline-block; margin: 0 15px;"><span style="color: #800000; font-size: 1.2em;">●</span> Other Games</span>
+                                    <div style="margin-top: 10px; font-size: 0.8em;">🖱️ Click and drag to rotate • Scroll to zoom</div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        function draw3DVectorSpace(player, recs, allVectors = []) {
+            const container = document.getElementById('vectorSpace3D');
+            if (!container) return;
+            
+            // Clear previous content
+            container.innerHTML = '';
+            
+            // Scene setup
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0); // Light gray background
+            
+            const camera = new THREE.PerspectiveCamera(75, 600/400, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(600, 400);
+            container.appendChild(renderer.domElement);
+            
+            // Controls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            
+            // Add lighting for 3D ball effect
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 5);
+            scene.add(directionalLight);
+            
+            // Query vector (center, AWS orange sphere)
+            const queryGeometry = new THREE.SphereGeometry(0.3, 20, 20);
+            const queryMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xff9900,
+                shininess: 100,
+                specular: 0x222222
+            });
+            const queryMesh = new THREE.Mesh(queryGeometry, queryMaterial);
+            queryMesh.position.set(0, 0, 0);
+            scene.add(queryMesh);
+            
+            // Get recommended game names for highlighting
+            const recommendedGames = new Set();
+            Object.values(recs).flat().forEach(game => {
+                if (game.game_name) recommendedGames.add(game.game_name);
+            });
+            
+            // Sport category colors
+            const sportColors = {
+                'Football': 0x0277bd,
+                'Cricket': 0x7b1fa2,
+                'Basketball': 0xf57c00,
+                'Hockey': 0x388e3c
+            };
+            
+            // Display all vectors from the database
+            if (allVectors && allVectors.length > 0) {
+                allVectors.forEach((vector, i) => {
+                    // Use actual vector positions if available, otherwise distribute evenly
+                    let x, y, z;
+                    
+                    if (vector.vector && vector.vector.length >= 3) {
+                        // Use first 3 dimensions of actual vector, scaled for visualization
+                        x = vector.vector[0] * 10;
+                        y = vector.vector[1] * 10;
+                        z = vector.vector[2] * 10;
+                    } else {
+                        // Position based on cosine similarity (1 - cosine distance)
+                        const cosineSimilarity = 1.0 - (vector.distance || 0.5);
+                        const radius = (1.0 - cosineSimilarity) * 8 + 2; // More similar = closer to center
+                        const angle1 = (i * Math.PI * 2) / allVectors.length;
+                        const angle2 = Math.random() * Math.PI;
+                        
+                        x = Math.cos(angle1) * Math.sin(angle2) * radius;
+                        y = Math.sin(angle1) * Math.sin(angle2) * radius;
+                        z = Math.cos(angle2) * radius;
+                    }
+                    
+                    // Determine color and size based on whether it's recommended
+                    const isRecommended = recommendedGames.has(vector.game_name);
+                    const sportColor = sportColors[vector.sport_category] || 0x5a6c7d;
+                    
+                    const gameGeometry = new THREE.SphereGeometry(isRecommended ? 0.15 : 0.08, 16, 16);
+                    const gameMaterial = new THREE.MeshPhongMaterial({ 
+                        color: isRecommended ? 0xffffff : 0x800000,
+                        shininess: 100,
+                        specular: 0x222222
+                    });
+                    const gameMesh = new THREE.Mesh(gameGeometry, gameMaterial);
+                    gameMesh.position.set(x, y, z);
+                    
+                    // Add tooltip data
+                    gameMesh.userData = {
+                        name: vector.game_name,
+                        sport: vector.sport_category,
+                        distance: vector.distance,
+                        isRecommended: isRecommended
+                    };
+                    
+                    scene.add(gameMesh);
+                    
+                    // Connection line for recommended games
+                    if (isRecommended) {
+                        const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+                            new THREE.Vector3(0, 0, 0),
+                            new THREE.Vector3(x, y, z)
+                        ]);
+                        const lineMaterial = new THREE.LineBasicMaterial({ 
+                            color: 0xff9900, 
+                            opacity: 0.3, 
+                            transparent: true 
+                        });
+                        const line = new THREE.Line(lineGeometry, lineMaterial);
+                        scene.add(line);
+                    }
+                });
+            } else {
+                // Fallback: create sample vectors if no data available
+                const similarGames = Object.values(recs).flat().slice(0, 8);
+                similarGames.forEach((game, i) => {
+                    const angle1 = (i * Math.PI * 2) / similarGames.length;
+                    const angle2 = Math.random() * Math.PI;
+                    // Use cosine similarity for positioning (higher similarity = closer to center)
+                    const similarity = game.similarity_score || 0.8;
+                    const radius = (1.0 - similarity) * 4 + 1; // More similar = smaller radius
+                    
+                    const x = Math.cos(angle1) * Math.sin(angle2) * radius;
+                    const y = Math.sin(angle1) * Math.sin(angle2) * radius;
+                    const z = Math.cos(angle2) * radius;
+                    
+                    const gameGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+                    const gameMaterial = new THREE.MeshPhongMaterial({ 
+                        color: 0xffffff,
+                        shininess: 100,
+                        specular: 0x222222
+                    });
+                    const gameMesh = new THREE.Mesh(gameGeometry, gameMaterial);
+                    gameMesh.position.set(x, y, z);
+                    scene.add(gameMesh);
+                    
+                    const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+                        new THREE.Vector3(0, 0, 0),
+                        new THREE.Vector3(x, y, z)
+                    ]);
+                    const lineMaterial = new THREE.LineBasicMaterial({ color: 0xff9900, opacity: 0.4, transparent: true });
+                    const line = new THREE.Line(lineGeometry, lineMaterial);
+                    scene.add(line);
+                });
+                
+                // Add some random other games
+                for (let i = 0; i < 20; i++) {
+                    const x = (Math.random() - 0.5) * 12;
+                    const y = (Math.random() - 0.5) * 12;
+                    const z = (Math.random() - 0.5) * 12;
+                    
+                    const otherGeometry = new THREE.SphereGeometry(0.08, 12, 12);
+                    const otherMaterial = new THREE.MeshPhongMaterial({ 
+                        color: 0x800000,
+                        shininess: 100,
+                        specular: 0x222222
+                    });
+                    const otherMesh = new THREE.Mesh(otherGeometry, otherMaterial);
+                    otherMesh.position.set(x, y, z);
+                    scene.add(otherMesh);
+                }
+            }
+            
+            // Add basic grid lines
+            const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0x888888);
+            gridHelper.material.opacity = 0.5;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+            
+            // Position camera
+            camera.position.set(12, 12, 12);
+            camera.lookAt(0, 0, 0);
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function createGamingHistoryTable(title, player) {
+            let html = `
+                <div class="rec-category">
+                    <div class="rec-header">
+                        <h3>${title}</h3>
+                    </div>
+                    <table class="rec-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Game Details</th>
+                                <th>Times Played</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            player.most_played_games.slice(0, 10).forEach((gameData, index) => {
+                const [gameName, timesPlayed] = gameData;
+                // Map game names to sport categories - complete mapping
+                const sportMap = {
+                    // Football
+                    'arsenal': 'Football', 'footy': 'Football', 'liverpool': 'Football', 'madrid': 'Football', 'studs': 'Football', 'chelsea': 'Football',
+                    'shins': 'Football', 'soccerbros': 'Football', 'footballrecs': 'Football', '5v5': 'Football', 'streetfootball': 'Football',
+                    // Cricket
+                    'ipl': 'Cricket', 'csk': 'Cricket', 'mi': 'Cricket', 'rcb': 'Cricket', 'lords': 'Cricket',
+                    'gully': 'Cricket', 'nets': 'Cricket', 'batnball': 'Cricket', 'wickets': 'Cricket', 'baltycric': 'Cricket', 'crickyworldcup': 'Cricket',
+                    // Basketball
+                    'subb': 'Basketball', 'rotate': 'Basketball', 'court': 'Basketball', 'boosh': 'Basketball', 'basket': 'Basketball',
+                    'dunk': 'Basketball', 'slam': 'Basketball',
+                    // Hockey
+                    'sicky': 'Hockey', 'goldy': 'Hockey', 'pc': 'Hockey', 'curvy': 'Hockey', 'mattgrass': 'Hockey',
+                    'puck': 'Hockey', 'ice': 'Hockey',
+                    // Tennis
+                    'serve': 'Tennis', 'ace': 'Tennis', 'wimbledon': 'Tennis', 'rally': 'Tennis', 'smash': 'Tennis', 'volley': 'Tennis', 'deuce': 'Tennis',
+                    // Baseball
+                    'homerun': 'Baseball', 'pitcher': 'Baseball', 'batter': 'Baseball', 'diamond': 'Baseball', 'strike': 'Baseball', 'slider': 'Baseball', 'fastball': 'Baseball',
+                    // Golf
+                    'driver': 'Golf', 'putt': 'Golf', 'eagle': 'Golf', 'birdie': 'Golf', 'fairway': 'Golf', 'green': 'Golf', 'tee': 'Golf',
+                    // Swimming
+                    'freestyle': 'Swimming', 'butterfly': 'Swimming', 'backstroke': 'Swimming', 'breaststroke': 'Swimming', 'relay': 'Swimming', 'dive': 'Swimming', 'lap': 'Swimming',
+                    // Boxing
+                    'jab': 'Boxing', 'hook': 'Boxing', 'uppercut': 'Boxing', 'knockout': 'Boxing', 'round': 'Boxing', 'gloves': 'Boxing', 'ring': 'Boxing',
+                    // Racing
+                    'formula': 'Racing', 'nasca': 'Racing', 'sprint': 'Racing', 'circuit': 'Racing', 'pole': 'Racing', 'finish': 'Racing', 'speed': 'Racing',
+                    // Volleyball
+                    'spike': 'Volleyball', 'block': 'Volleyball', 'dig': 'Volleyball', 'set': 'Volleyball', 'net': 'Volleyball',
+                    // Rugby
+                    'scrum': 'Rugby', 'try': 'Rugby', 'tackle': 'Rugby', 'lineout': 'Rugby', 'ruck': 'Rugby', 'maul': 'Rugby', 'conversion': 'Rugby',
+                    // Cycling
+                    'climb': 'Cycling', 'peloton': 'Cycling', 'stage': 'Cycling', 'gear': 'Cycling', 'wheel': 'Cycling', 'tour': 'Cycling',
+                    // Wrestling
+                    'takedown': 'Wrestling', 'pin': 'Wrestling', 'grapple': 'Wrestling', 'mat': 'Wrestling', 'hold': 'Wrestling', 'throw': 'Wrestling', 'submission': 'Wrestling',
+                    // Skiing
+                    'slalom': 'Skiing', 'downhill': 'Skiing', 'moguls': 'Skiing', 'jump': 'Skiing', 'powder': 'Skiing', 'slope': 'Skiing', 'alpine': 'Skiing'
+                };
+                const sport = sportMap[gameName.toLowerCase()] || 'Unknown';
+                const sportClass = `sport-${sport.toLowerCase()}`;
+                
+                const gameImages = {
+                    // Existing games
+                    'arsenal': '/s3-image/images/Arsenal.png', 'footy': '/s3-image/images/footy.png', 'liverpool': '/s3-image/images/Liverpool.png',
+                    'madrid': '/s3-image/images/Madrid.png', 'studs': '/s3-image/images/Studs.png', 'chelsea': '/s3-image/images/chelsea.png',
+                    'ipl': '/s3-image/images/IPL.png', 'csk': '/s3-image/images/csk.png', 'mi': '/s3-image/images/MI.png',
+                    'rcb': '/s3-image/images/rcb.png', 'lords': '/s3-image/images/lords.jpg',
+                    'subb': '/s3-image/images/subb.png', 'rotate': '/s3-image/images/rotate.png', 'court': '/s3-image/images/court.png',
+                    'boosh': '/s3-image/images/boosh.png', 'basket': '/s3-image/images/court.png',
+                    'sicky': '/s3-image/images/sicky.png', 'goldy': '/s3-image/images/goldy.png', 'pc': '/s3-image/images/PC.png',
+                    'curvy': '/s3-image/images/curvy.png', 'mattgrass': '/s3-image/images/PC.png',
+                    // New games
+                    'shins': '/s3-image/images/shins.png', 'soccerbros': '/s3-image/images/soccerbros.png', 'footballrecs': '/s3-image/images/footballrecs.png',
+                    '5v5': '/s3-image/images/5v5.png', 'streetfootball': '/s3-image/images/streetfootball.png',
+                    'gully': '/s3-image/images/gully.png', 'nets': '/s3-image/images/nets.png', 'batnball': '/s3-image/images/batnball.png',
+                    'wickets': '/s3-image/images/wickets.png', 'baltycric': '/s3-image/images/baltycric.png', 'crickyworldcup': '/s3-image/images/crickyworldcup.png',
+                    'dunk': '/s3-image/images/dunk.png', 'slam': '/s3-image/images/slam.png',
+                    'puck': '/s3-image/images/puck.png', 'ice': '/s3-image/images/ice.png',
+                    'serve': '/s3-image/images/serve.png', 'ace': '/s3-image/images/ace.png', 'wimbledon': '/s3-image/images/wimbledon.png',
+                    'rally': '/s3-image/images/rally.png', 'smash': '/s3-image/images/smash.png', 'volley': '/s3-image/images/volley.png', 'deuce': '/s3-image/images/deuce.png',
+                    'homerun': '/s3-image/images/homerun.png', 'pitcher': '/s3-image/images/pitcher.png', 'batter': '/s3-image/images/batter.png',
+                    'diamond': '/s3-image/images/diamond.png', 'strike': '/s3-image/images/strike.png', 'slider': '/s3-image/images/slider.png', 'fastball': '/s3-image/images/fastball.png',
+                    'driver': '/s3-image/images/driver.png', 'putt': '/s3-image/images/putt.png', 'eagle': '/s3-image/images/eagle.png',
+                    'birdie': '/s3-image/images/birdie.png', 'fairway': '/s3-image/images/fairway.png', 'green': '/s3-image/images/green.png', 'tee': '/s3-image/images/tee.png',
+                    'freestyle': '/s3-image/images/freestyle.png', 'butterfly': '/s3-image/images/butterfly.png', 'backstroke': '/s3-image/images/backstroke.png',
+                    'breaststroke': '/s3-image/images/breaststroke.png', 'relay': '/s3-image/images/relay.png', 'dive': '/s3-image/images/dive.png', 'lap': '/s3-image/images/lap.png',
+                    'jab': '/s3-image/images/jab.png', 'hook': '/s3-image/images/hook.png', 'uppercut': '/s3-image/images/uppercut.png',
+                    'knockout': '/s3-image/images/knockout.png', 'round': '/s3-image/images/round.png', 'gloves': '/s3-image/images/gloves.png', 'ring': '/s3-image/images/ring.png',
+                    'formula': '/s3-image/images/formula.png', 'nasca': '/s3-image/images/nasca.png', 'sprint': '/s3-image/images/sprint.png',
+                    'circuit': '/s3-image/images/circuit.png', 'pole': '/s3-image/images/pole.png', 'finish': '/s3-image/images/finish.png', 'speed': '/s3-image/images/speed.png',
+                    'spike': '/s3-image/images/spike.png', 'block': '/s3-image/images/block.png', 'dig': '/s3-image/images/dig.png',
+                    'set': '/s3-image/images/set.png', 'net': '/s3-image/images/net.png',
+                    'scrum': '/s3-image/images/scrum.png', 'try': '/s3-image/images/try.png', 'tackle': '/s3-image/images/tackle.png',
+                    'lineout': '/s3-image/images/lineout.png', 'ruck': '/s3-image/images/ruck.png', 'maul': '/s3-image/images/maul.png', 'conversion': '/s3-image/images/conversion.png',
+                    'climb': '/s3-image/images/climb.png', 'peloton': '/s3-image/images/peloton.png', 'stage': '/s3-image/images/stage.png',
+                    'gear': '/s3-image/images/gear.png', 'wheel': '/s3-image/images/wheel.png', 'tour': '/s3-image/images/tour.png',
+                    'takedown': '/s3-image/images/takedown.png', 'pin': '/s3-image/images/pin.png', 'grapple': '/s3-image/images/grapple.png',
+                    'mat': '/s3-image/images/mat.png', 'hold': '/s3-image/images/hold.png', 'throw': '/s3-image/images/throw.png', 'submission': '/s3-image/images/submission.png',
+                    'slalom': '/s3-image/images/slalom.png', 'downhill': '/s3-image/images/downhill.png', 'moguls': '/s3-image/images/moguls.png',
+                    'jump': '/s3-image/images/jump.png', 'powder': '/s3-image/images/powder.png', 'slope': '/s3-image/images/slope.png', 'alpine': '/s3-image/images/alpine.png'
+                };
+                const imageUrl = gameImages[gameName.toLowerCase()] || '/s3-image/images/footy.png';
+                
+                html += `
+                    <tr>
+                        <td><span class="rank-badge">#${index + 1}</span></td>
+                        <td>
+                            <div class="game-cell">
+                                <img src="${imageUrl}" alt="${gameName}" class="game-image"
+                                     onerror="this.src='https://via.placeholder.com/120x80/232f3e/ffffff?text=${encodeURIComponent(gameName)}'">
+                                <div class="game-info">
+                                    <div class="game-name">${gameName}</div>
+                                    <span class="sport-badge ${sportClass}">${sport}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="score">${timesPlayed}</span></td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table></div>';
+            return html;
+        }
+
+        function createRecommendationTable(title, games) {
+            let html = `
+                <div class="rec-category">
+                    <div class="rec-header">
+                        <h3>${title}</h3>
+                    </div>
+                    <table class="rec-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Game Details</th>
+                                <th>Similarity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            games.slice(0, 5).forEach((game, index) => {
+                const sportClass = `sport-${game.sport_category.toLowerCase()}`;
+                const imageUrl = game.image_url || `https://via.placeholder.com/60x40/667eea/white?text=${game.game_name}`;
+                html += `
+                    <tr>
+                        <td><span class="rank-badge">#${index + 1}</span></td>
+                        <td>
+                            <div class="game-cell">
+                                <img src="${imageUrl}" alt="${game.game_name}" class="game-image"
+                                     onerror="this.src='https://via.placeholder.com/120x80/232f3e/ffffff?text=${encodeURIComponent(game.game_name)}'">
+                                <div class="game-info">
+                                    <div class="game-name">${game.game_name}</div>
+                                    <span class="sport-badge ${sportClass}">${game.sport_category}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="score similarity">${(game.similarity_score || 0).toFixed(3)}</span></td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table></div>';
+            return html;
+        }
+
+        function processQuery() {
+            const query = document.getElementById('queryInput').value.trim();
+            
+            if (!query) {
+                alert('Please enter a query');
+                return;
+            }
+
+            const loading = document.getElementById('queryLoading');
+            const resultBox = document.getElementById('queryResult');
+            const statsBox = document.getElementById('queryStats');
+            const logsBox = document.getElementById('queryLogs');
+            const logContent = document.getElementById('logContent');
+            
+            loading.style.display = 'block';
+            resultBox.style.display = 'none';
+            statsBox.style.display = 'none';
+            logsBox.style.display = 'none';
+            logContent.innerHTML = '';
+
+            fetch('/api/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query })
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                
+                // Show logs
+                if (data.logs && data.logs.length > 0) {
+                    logsBox.style.display = 'block';
+                    logContent.innerHTML = data.logs.map(log => `<div>${log}</div>`).join('');
+                }
+                
+                resultBox.style.display = 'block';
+                
+                if (data.success) {
+                    resultBox.className = 'user-selection';
+                    resultBox.style.background = '#d4edda';
+                    resultBox.style.border = '1px solid #c3e6cb';
+                    resultBox.innerHTML = `
+                        <h3>✅ Query Result</h3>
+                        <p><strong>Response:</strong> ${data.message}</p>
+                        <p><strong>Data:</strong> ${data.data}</p>
+                    `;
+                    
+                    // Show stats
+                    document.getElementById('executionTime').textContent = data.execution_time.toFixed(2);
+                    document.getElementById('serviceUsed').textContent = data.service;
+                    document.getElementById('detectedRole').textContent = data.detected_role || 'auto';
+                    statsBox.style.display = 'block';
+                } else {
+                    resultBox.className = 'error';
+                    resultBox.innerHTML = `
+                        <h3>❌ Query Failed</h3>
+                        <p>${data.message}</p>
+                    `;
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                resultBox.style.display = 'block';
+                resultBox.className = 'error';
+                resultBox.innerHTML = `<h3>❌ Error</h3><p>${error.message}</p>`;
+            });
+        }
+
+        function loadSportRecommendations(sport, userId) {
+            console.log(`Loading ${sport} recommendations for ${userId}`);
+            
+            fetch(`/api/recommendations/${encodeURIComponent(userId)}/sport/${encodeURIComponent(sport)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('Error: ' + data.error);
+                    } else {
+                        // Add the sport recommendations to the page
+                        const sportRecsHtml = createRecommendationTable(
+                            `${sport.toUpperCase()} - Based on your ${data.percentage.toFixed(1)}% gaming history in this sport`, 
+                            data.recommendations
+                        );
+                        
+                        // Insert after existing recommendations
+                        const recommendationsDiv = document.getElementById('recommendations');
+                        recommendationsDiv.innerHTML += sportRecsHtml;
+                        
+                        // Scroll to the new recommendations
+                        const newSection = recommendationsDiv.lastElementChild;
+                        newSection.scrollIntoView({ behavior: 'smooth' });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading sport recommendations:', error);
+                    alert('Failed to load recommendations: ' + error.message);
+                });
+        }
+    </script>
+</body>
+</html>
