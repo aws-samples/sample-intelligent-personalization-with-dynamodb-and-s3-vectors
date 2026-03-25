@@ -99,7 +99,7 @@ def get_user_choice(users):
 def main():
     """Interactive recommendations main function."""
     print("\n" + "="*80)
-    print("INTERACTIVE SPORTS BETTING RECOMMENDATIONS")
+    print("INTERACTIVE SPORTS GAMING RECOMMENDATIONS")
     print("="*80)
     
     # Load configuration
@@ -138,7 +138,7 @@ def main():
             break
         
         print(f"\n🎯 Getting recommendations for: {selected_user}")
-        print("🔄 Analyzing betting history and querying S3 Vector Index...")
+        print("🔄 Analyzing gaming history and querying S3 Vector Index...")
         
         import time
         start_time = time.time()
@@ -151,7 +151,7 @@ def main():
         
         if not result:
             print(f"❌ No recommendations could be generated for {selected_user}")
-            print("💡 This user might not have sufficient betting history.")
+            print("💡 This user might not have sufficient gaming history.")
         else:
             # Display the recommendations table
             from table_logger import TableLogger
@@ -214,7 +214,7 @@ def main():
             
             print(f"\n⚡ Processing time: {processing_time:.2f} seconds")
             print("\n" + "="*80)
-            print("✅ RECOMMENDATIONS COMPLETE - Ready for betting platform integration!")
+            print("✅ RECOMMENDATIONS COMPLETE - Ready for gaming platform integration!")
             print("="*80)
         
         print(f"\n🎉 Recommendations complete for {selected_user}!")

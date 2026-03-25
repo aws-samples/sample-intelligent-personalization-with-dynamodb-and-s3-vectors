@@ -65,7 +65,7 @@ def generate_recommender_data(num_records, num_players=50):
         game_result = random.choice(game_results)
         deposit_amount = round(random.uniform(10.0, 500.0), 2)
         
-        # Calculate betting amounts based on result
+        # Calculate gaming amounts based on result
         if game_result == "won":
             amount_won = round(deposit_amount * random.uniform(0.5, 3.0), 2)  # 50% to 300% return
             amount_lost = 0.0
@@ -101,8 +101,8 @@ def save_to_parquet_and_upload(data, config, filename="recommender_data.parquet"
     print(f"Converting {len(data)} records to parquet format...")
     df = pd.DataFrame(data)
     
-    # Ensure proper data types for betting analytics
-    print("Setting proper data types for betting analytics...")
+    # Ensure proper data types for gaming analytics
+    print("Setting proper data types for gaming analytics...")
     df['user_id'] = df['user_id'].astype('string')
     df['game_name'] = df['game_name'].astype('string')
     df['category'] = df['category'].astype('category')

@@ -15,7 +15,7 @@ from pyspark.sql import SparkSession
 
 args = getResolvedOptions(sys.argv, ['JOB_NAME'])
 
-spark = SparkSession.builder.appName("betting-production") \\
+spark = SparkSession.builder.appName("gaming-production") \\
     .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions") \\
     .config("spark.sql.defaultCatalog", "s3_rest_catalog") \\
     .config("spark.sql.catalog.s3_rest_catalog", "org.apache.iceberg.spark.SparkCatalog") \\

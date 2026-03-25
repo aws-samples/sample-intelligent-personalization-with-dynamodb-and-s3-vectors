@@ -25,7 +25,7 @@ def generate_embeddings(texts):
     return embeddings
 
 def get_user_data_from_dynamodb(user_id, config):
-    """Get user betting data from DynamoDB."""
+    """Get user gaming data from DynamoDB."""
     dynamodb = boto3.resource('dynamodb', region_name=config['region'])
     table = dynamodb.Table(config['resources']['dynamodb_table'])
     
