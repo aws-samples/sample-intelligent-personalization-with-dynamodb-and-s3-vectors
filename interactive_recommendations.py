@@ -99,7 +99,7 @@ def get_user_choice(users):
 def main():
     """Interactive recommendations main function."""
     print("\n" + "="*80)
-    print("INTERACTIVE SPORTS BETTING RECOMMENDATIONS")
+    print("INTERACTIVE SPORTS GAMING RECOMMENDATIONS")
     print("="*80)
     
     # Load configuration
